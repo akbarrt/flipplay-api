@@ -11,7 +11,14 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         User::factory()->create(['name' => 'Pengguna Demo', 'email' => 'demo@flipplay.test']);
-        User::factory(4)->create();
+
+        $demoCreator = User::factory()->create([
+            'name' => 'Creator',
+            'email' => 'creator@flipplay.test',
+        ]);
+        $demoCreator->forceFill(['role' => User::ROLE_CREATOR])->save();
+
+        User::factory(3)->create();
 
         $media = Media::factory(15)->create();
 

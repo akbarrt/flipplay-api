@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FlipPlay Demo - Modul 6</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <nav class="navbar" id="navbar">
+      <div class="navbar-inner">
+        <a class="brand" href="#beranda" aria-label="FlipPlay beranda">
+          <span class="brand-mark" aria-hidden="true">FP</span>
+          <span class="brand-name">FlipPlay</span>
+        </a>
+
+        <div class="nav-links">
+          <a class="nav-link" href="#katalog">Katalog</a>
+          <a class="nav-link" href="#akun">Akun</a>
+          <a class="nav-link creator-nav-link hidden" id="creatorNavLink" href="#creator-studio">Creator Studio</a>
+        </div>
+
+        <div class="nav-session">
+          <div class="session-pill" id="sessionPill">
+            <span class="session-dot" id="sessionDot" aria-hidden="true"></span>
+            <span id="sessionPillText">Belum login</span>
+          </div>
+          <button id="btnLogout" class="btn btn-secondary btn-small" type="button">Logout</button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="page" id="beranda">
+      <header class="hero">
+        <p class="eyebrow">Modul 6 · Integrasi Frontend</p>
+        <h1>Kelola dan jelajahi katalog FlipPlay</h1>
+        <p class="hero-text">Login sebagai <strong>user</strong> untuk melihat katalog, atau sebagai <strong>creator</strong> untuk menambah dan menghapus media.</p>
+        <div class="hero-meta">
+          <span class="meta-item">API: <code id="baseUrlLabel"></code></span>
+          <span class="meta-item">Status: <span id="sessionInfo" class="inline-status">Belum login.</span></span>
+        </div>
+      </header>
+
+      <div id="globalMessage" class="message hidden" role="status" aria-live="polite"></div>
+
+      <main class="layout">
+        <section class="card" id="akun">
+          <div class="card-header">
+            <p class="section-label">Akun</p>
+            <h2>Masuk atau daftar</h2>
+            <p class="muted">Gunakan akun creator seeder untuk akses Creator Studio, atau daftar akun baru (role <code>user</code>).</p>
+          </div>
+
+          <div class="tabs" role="tablist" aria-label="Form autentikasi">
+            <button class="tab active" data-tab="loginPanel" type="button" role="tab" aria-selected="true">Login</button>
+            <button class="tab" data-tab="registerPanel" type="button" role="tab" aria-selected="false">Register</button>
+          </div>
+
+          <div id="loginPanel" class="tab-panel">
+            <form id="loginForm" novalidate>
+              <label for="loginEmail">Email</label>
+              <input id="loginEmail" type="email" name="email" placeholder="nama@email.com" autocomplete="email" required />
+              <div class="field-error" data-error-for="login.email"></div>
+
+              <label for="loginPassword">Password</label>
+              <input id="loginPassword" type="password" name="password" placeholder="Masukkan password" autocomplete="current-password" required />
+              <div class="field-error" data-error-for="login.password"></div>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit" id="loginSubmit">Login</button>
+                <button class="btn btn-ghost" type="button" id="fillCreatorDemo">Isi akun creator demo</button>
+              </div>
+              <p id="loginStatus" class="status" aria-live="polite"></p>
+            </form>
+          </div>
+
+          <div id="registerPanel" class="tab-panel hidden">
+            <form id="registerForm" novalidate>
+              <label for="registerName">Nama</label>
+              <input id="registerName" type="text" name="name" placeholder="Nama lengkap" autocomplete="name" required />
+              <div class="field-error" data-error-for="register.name"></div>
+
+              <label for="registerEmail">Email</label>
+              <input id="registerEmail" type="email" name="email" placeholder="nama@email.com" autocomplete="email" required />
+              <div class="field-error" data-error-for="register.email"></div>
+
+              <label for="registerPassword">Password</label>
+              <input id="registerPassword" type="password" name="password" placeholder="Minimal 8 karakter" autocomplete="new-password" required />
+              <div class="field-error" data-error-for="register.password"></div>
+
+              <label for="registerPasswordConfirmation">Konfirmasi password</label>
+              <input id="registerPasswordConfirmation" type="password" name="password_confirmation" placeholder="Ulangi password" autocomplete="new-password" required />
+              <div class="field-error" data-error-for="register.password_confirmation"></div>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit" id="registerSubmit">Daftar</button>
+              </div>
+              <p id="registerStatus" class="status" aria-live="polite"></p>
+            </form>
+          </div>
+
+          <div class="account-tools">
+            <p class="muted small">Cek status token/protected route:</p>
+            <button id="btnMe" class="btn btn-ghost" type="button">Cek /api/me</button>
+          </div>
+        </section>
+
+        <section class="card card-wide" id="katalog">
+          <div class="card-header row">
+            <div>
+              <p class="section-label">Katalog</p>
+              <h2>Media FlipPlay</h2>
+              <p class="muted">Data publik dari <code>GET /api/media</code>. Creator yang login bisa menghapus media.</p>
+            </div>
+            <button id="btnRefreshMedia" class="btn btn-ghost" type="button">Muat ulang</button>
+          </div>
+          <p id="mediaStatus" class="status" aria-live="polite"></p>
+          <div id="mediaList" class="media-grid"></div>
+        </section>
+
+        <section class="card card-wide hidden" id="creator-studio">
+          <div class="card-header">
+            <p class="section-label">Khusus Creator</p>
+            <h2>Creator Studio</h2>
+            <p class="muted">Area ini hanya untuk role <code>creator</code>. Kamu bisa menambah media baru dan menghapus media dari katalog.</p>
+          </div>
+
+          <form id="createMediaForm" class="form-grid" novalidate>
+            <div class="field">
+              <label for="mediaTitle">Judul</label>
+              <input id="mediaTitle" type="text" name="title" placeholder="Judul media" required />
+              <div class="field-error" data-error-for="media.title"></div>
+            </div>
+
+            <div class="field">
+              <label for="mediaType">Jenis</label>
+              <select id="mediaType" name="type" required>
+                <option value="">Pilih jenis</option>
+                <option value="film">Film</option>
+                <option value="series">Series</option>
+                <option value="music">Music</option>
+                <option value="game">Game</option>
+              </select>
+              <div class="field-error" data-error-for="media.type"></div>
+            </div>
+
+            <div class="field">
+              <label for="mediaGenre">Genre</label>
+              <select id="mediaGenre" name="genre" required>
+                <option value="">Pilih jenis dulu</option>
+              </select>
+              <div class="field-error" data-error-for="media.genre"></div>
+
+              <div id="mediaGenreCustomWrap" class="custom-genre hidden">
+                <label for="mediaGenreCustom">Genre (isi sendiri)</label>
+                <input id="mediaGenreCustom" type="text" name="genre_custom" placeholder="Tulis genre" maxlength="100" />
+                <p class="help-text">Pilih “Lainnya (isi sendiri)” jika genre tidak ada di daftar.</p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="mediaYear">Tahun rilis (opsional)</label>
+              <input id="mediaYear" type="number" name="release_year" placeholder="2024" min="1888" max="2100" />
+              <div class="field-error" data-error-for="media.release_year"></div>
+            </div>
+
+            <div class="field field-full">
+              <label for="mediaDescription">Deskripsi (opsional)</label>
+              <textarea id="mediaDescription" name="description" rows="3" placeholder="Deskripsi singkat"></textarea>
+              <div class="field-error" data-error-for="media.description"></div>
+            </div>
+
+            <div class="field field-full">
+              <label for="mediaImage">Cover/gambar (opsional, JPG/JPEG/PNG/WEBP, maks 2MB)</label>
+              <input id="mediaImage" type="file" name="image" accept=".jpg,.jpeg,.png,.webp,image/*" />
+              <div class="field-error" data-error-for="media.image"></div>
+            </div>
+
+            <div class="form-actions field-full">
+              <button class="btn btn-primary" type="submit" id="createMediaSubmit">Tambah media</button>
+              <p id="createMediaStatus" class="status" aria-live="polite"></p>
+            </div>
+          </form>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <p>Demo Modul 6 FlipPlay. Token disimpan di <code>localStorage</code> (<code>flipplay_token</code>).</p>
+      </footer>
+    </div>
+
+    <script src="./config.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>

@@ -24,6 +24,7 @@ class StoreMediaRequest extends FormRequest
             'genre' => [$presence, 'string', 'max:100'],
             'release_year' => ['sometimes', 'nullable', 'integer', 'between:1888,2100'],
             'description' => ['sometimes', 'nullable', 'string'],
+            'image' => ['sometimes', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
 

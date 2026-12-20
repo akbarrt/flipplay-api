@@ -1,0 +1,219 @@
+{
+  "info": {
+    "name": "FlipPlay API - Modul 6 Demo",
+    "_postman_id": "f1a9b6d1-6d8a-4d2b-9a11-0f9c6d2e3a10",
+    "description": "Collection untuk Demo Modul 6 FlipPlay: auth JWT, role-based access, Creator Studio CRUD + upload, dan koleksi user.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000/api" },
+    { "key": "user_token", "value": "" },
+    { "key": "creator_token", "value": "" },
+    { "key": "media_id", "value": "1" },
+    { "key": "user_id", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register (role user)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo User\",\n  \"email\": \"demouser@example.com\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/register", "host": ["{{base_url}}"], "path": ["register"] }
+          }
+        },
+        {
+          "name": "Login User",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@flipplay.test\",\n  \"password\": \"password\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/login", "host": ["{{base_url}}"], "path": ["login"] }
+          }
+        },
+        {
+          "name": "Login Creator",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"creator@flipplay.test\",\n  \"password\": \"password\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/login", "host": ["{{base_url}}"], "path": ["login"] }
+          }
+        },
+        {
+          "name": "Me (protected)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{user_token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/me", "host": ["{{base_url}}"], "path": ["me"] }
+          }
+        },
+        {
+          "name": "Logout (protected)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{user_token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/logout", "host": ["{{base_url}}"], "path": ["logout"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Media Public",
+      "item": [
+        {
+          "name": "List Media (public)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/media", "host": ["{{base_url}}"], "path": ["media"] }
+          }
+        },
+        {
+          "name": "Detail Media (public)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/media/{{media_id}}", "host": ["{{base_url}}"], "path": ["media", "{{media_id}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Creator Studio (role creator)",
+      "item": [
+        {
+          "name": "List Media (creator studio)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{creator_token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/creator/studio/media", "host": ["{{base_url}}"], "path": ["creator", "studio", "media"] }
+          }
+        },
+        {
+          "name": "Create Media + Upload (FormData)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{creator_token}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Demo Upload Media", "type": "text" },
+                { "key": "type", "value": "film", "type": "text" },
+                { "key": "genre", "value": "Sci-Fi", "type": "text" },
+                { "key": "release_year", "value": "2024", "type": "text" },
+                { "key": "description", "value": "Contoh upload dari Postman", "type": "text" },
+                { "key": "image", "type": "file", "src": [] }
+              ]
+            },
+            "url": { "raw": "{{base_url}}/creator/studio/media", "host": ["{{base_url}}"], "path": ["creator", "studio", "media"] }
+          }
+        },
+        {
+          "name": "Update Media + Upload (POST + _method=PATCH)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{creator_token}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "_method", "value": "PATCH", "type": "text" },
+                { "key": "title", "value": "Demo Upload Media (Updated)", "type": "text" },
+                { "key": "genre", "value": "Action", "type": "text" },
+                { "key": "image", "type": "file", "src": [] }
+              ]
+            },
+            "url": { "raw": "{{base_url}}/creator/studio/media/{{media_id}}", "host": ["{{base_url}}"], "path": ["creator", "studio", "media", "{{media_id}}"] }
+          }
+        },
+        {
+          "name": "Delete Media",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{creator_token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/creator/studio/media/{{media_id}}", "host": ["{{base_url}}"], "path": ["creator", "studio", "media", "{{media_id}}"] }
+          }
+        },
+        {
+          "name": "Forbidden: user akses Creator Studio (harus 403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{user_token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/creator/studio/media", "host": ["{{base_url}}"], "path": ["creator", "studio", "media"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "User Collection (protected owner)",
+      "item": [
+        {
+          "name": "Add to Collection",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{user_token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"media_id\": {{media_id}}\n}" },
+            "url": { "raw": "{{base_url}}/users/{{user_id}}/collection", "host": ["{{base_url}}"], "path": ["users", "{{user_id}}", "collection"] }
+          }
+        },
+        {
+          "name": "Remove from Collection",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{user_token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/users/{{user_id}}/collection/{{media_id}}", "host": ["{{base_url}}"], "path": ["users", "{{user_id}}", "collection", "{{media_id}}"] }
+          }
+        }
+      ]
+    }
+  ]
+}

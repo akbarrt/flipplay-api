@@ -13,7 +13,7 @@ class Media extends Model
     // Eksplisit karena "Media" adalah kata uncountable
     protected $table = 'media';
 
-    protected $fillable = ['title', 'type', 'genre', 'release_year', 'description'];
+    protected $fillable = ['title', 'type', 'genre', 'release_year', 'description', 'image_path'];
 
     protected $casts = [
         'release_year' => 'integer',

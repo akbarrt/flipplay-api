@@ -1,158 +1,207 @@
-# FlipPlay API — Modul 4 Pemrograman Web
+# FlipPlay API — Pemrograman Web (Modul 4–6)
 
-REST API FlipPlay (Laravel 12 + MySQL). Melanjutkan rancangan entitas Modul 3
-(Media dan Pengguna/koleksi media) menjadi API dengan database sungguhan.
+REST API FlipPlay berbasis **Laravel 12** + MySQL/SQLite. Project ini melanjutkan Modul 3–5 (CRUD media, JWT auth, role, Creator Studio, file upload) dan dilengkapi integrasi frontend demo untuk **Modul 6**.
 
-> ZIP ini berisi **file inti** (model, migration, controller, dst.). File ini
-> harus ditimpa ke project Laravel 12 yang baru dibuat. Langkahnya ada di bawah.
+## Teknologi
+- Backend: Laravel 12, PHP 8.2+, MySQL/SQLite
+- Auth: JWT (HS256), Bearer token
+- Upload: `multipart/form-data` (gambar media ke disk `public`)
+- Frontend demo: HTML + CSS + JavaScript murni (`public/demo`)
+- Testing: PHPUnit, Postman Collection
 
----
+## Struktur Folder Penting
+- `app/Http/Controllers` — controller API (`AuthController`, `MediaController`, `UserController`)
+- `app/Http/Middleware` — `jwt.auth` dan `role`
+- `app/Http/Requests` — Form Request validation
+- `app/Http/Resources` — API Resource (`MediaResource`, `UserResource`)
+- `routes/api.php` — definisi endpoint API
+- `config/cors.php` — konfigurasi CORS (baca `CORS_ALLOWED_ORIGINS`)
+- `public/demo` — frontend demo Modul 6 (static HTML/CSS/JS)
+- `postman/` — Postman collection
+- `docs/c6-demo.md` — ringkasan pengerjaan demo Modul 6 + rubrik
 
-## 1. Cara Setup (urut, jangan dilewati)
+## Prasyarat
+- PHP >= 8.2
+- Composer
+- MySQL aktif (Laragon/XAMPP) *atau* SQLite
 
-Prasyarat: PHP >= 8.2, Composer, MySQL aktif (Laragon/XAMPP).
+## Cara Instalasi / Menjalankan (Local)
 
 ```bash
-# 1. Buat project Laravel baru (di folder lain, BUKAN di folder codelab / Modul 3)
-composer create-project laravel/laravel flipplay-api
-cd flipplay-api
+# 1. Install dependency
+composer install
 
-# 2. Aktifkan routing API (WAJIB di Laravel 11/12, kalau tidak routes/api.php tidak terbaca)
-php artisan install:api
-```
+# 2. Siapkan environment
+cp .env.example .env
+php artisan key:generate
 
-3. **Salin isi ZIP ini ke dalam project** (timpa jika ditanya):
-   `app/`, `database/`, `routes/api.php`, dan `postman/`.
-   - `routes/api.php` dan `app/Models/User.php` akan menimpa file bawaan.
-   - Migration `users` bawaan Laravel TIDAK dihapus, karena dipakai sebagai tabel Pengguna.
-   - `database/seeders/DatabaseSeeder.php` bawaan akan tertimpa.
+# 3. Atur database di .env
+#    - MySQL: isi DB_CONNECTION/DB_HOST/DB_PORT/DB_DATABASE/DB_USERNAME/DB_PASSWORD
+#    - SQLite: DB_CONNECTION=sqlite dan buat file database/database.sqlite
 
-4. Buat database kosong (misal `flipplay_api`) lewat HeidiSQL/phpMyAdmin, lalu edit `.env`:
-```
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=flipplay_api
-DB_USERNAME=root
-DB_PASSWORD=
-```
-Gunakan database **berbeda** dari database codelab.
+# 4. Generate JWT secret
+php artisan jwt:secret
 
-5. Agar error (422/404) selalu berupa JSON, buka `bootstrap/app.php` dan isi blok
-   `withExceptions`:
-```php
-->withExceptions(function (Exceptions $exceptions): void {
-    $exceptions->shouldRenderJsonWhen(fn ($request, $e) => $request->is('api/*') || $request->expectsJson());
-})
-```
-
-6. Jalankan:
-```bash
+# 5. Migrasi + seed data demo
 php artisan migrate:fresh --seed
-php artisan route:list      # pastikan semua endpoint /api/... muncul
-php artisan serve           # API aktif di http://127.0.0.1:8000
+
+# 6. Buat symlink storage untuk file upload (WAJIB agar image_url bisa diakses)
+php artisan storage:link
+
+# 7. Jalankan backend
+php artisan serve
 ```
 
-7. Import `postman/FlipPlay-API.postman_collection.json` ke Postman, lalu uji.
+Backend aktif di `http://127.0.0.1:8000`.
 
-> Selalu kirim header `Accept: application/json` di Postman (sudah ada di collection).
+## Menjalankan Frontend Demo (Modul 6)
+Frontend demo statis ada di `public/demo` dan memakai backend yang sama.
 
-## 2. Push ke GitHub
+1. Pastikan backend sudah berjalan (`php artisan serve`).
+2. Buka: `http://127.0.0.1:8000/demo/`.
+3. Base URL API frontend terpusat di `public/demo/config.js` (`window.APP_CONFIG.API_BASE_URL`).
+   - Default: `window.location.origin + "/api"` (cocok untuk local/Laravel serve).
+   - Untuk deploy terpisah (mis. frontend Vercel, backend Railway), ubah ke URL backend production, contoh:
+     ```js
+     window.APP_CONFIG = { API_BASE_URL: "https://your-backend.up.railway.app/api" };
+     ```
+
+### Akun Demo Seeder
+- Creator: `creator@flipplay.test` / `password`
+- User: `user@flipplay.test` / `password`
+
+> Catatan: password default factory (`password`) hanya untuk demo lokal.
+
+## Konfigurasi Penting (.env)
+- `APP_URL` — URL backend (local: `http://127.0.0.1:8000`).
+- `JWT_SECRET` — secret JWT (generate dengan `php artisan jwt:secret`).
+- `JWT_TTL` — masa berlaku token (menit).
+- `CORS_ALLOWED_ORIGINS` — origin frontend yang diizinkan, pisahkan dengan koma.
+  - Local contoh: `http://127.0.0.1:8000,http://localhost:8000,http://127.0.0.1:5500,http://localhost:5173`
+  - Production contoh: `https://nama-frontend.vercel.app`
+- `FILESYSTEM_DISK` — default `local`; upload media disimpan ke disk `public`.
+
+Jika mengubah config, jalankan `php artisan config:clear`.
+
+## Dokumentasi Endpoint API
+
+Base URL local: `http://127.0.0.1:8000/api`
+
+Semua request yang mengirim body JSON gunakan header:
+```http
+Accept: application/json
+Content-Type: application/json
+```
+
+Untuk endpoint protected, kirim token:
+```http
+Authorization: Bearer <access_token>
+Accept: application/json
+```
+
+| Method | Endpoint | Auth | Role | Deskripsi |
+|---|---|---|---|---|
+| POST | `/api/register` | Tidak | - | Registrasi akun baru (role otomatis `user`), mengembalikan JWT |
+| POST | `/api/login` | Tidak | - | Login dan mengembalikan JWT (`access_token`) |
+| GET | `/api/me` | Ya (Bearer) | user/creator | Profil pengguna yang sedang login |
+| POST | `/api/logout` | Ya (Bearer) | user/creator | Logout dan mencabut token aktif |
+| GET | `/api/media` | Tidak | - | Daftar katalog media (public, pagination, filter `search/type/genre`) |
+| GET | `/api/media/{id}` | Tidak | - | Detail media (public) |
+| GET | `/api/users` | Tidak | - | Daftar user (read-only) |
+| GET | `/api/users/{id}` | Tidak | - | Detail user + koleksi |
+| GET | `/api/users/{user}/collection` | Tidak | - | Daftar koleksi media milik user |
+| POST | `/api/users/{user}/collection` | Ya (Bearer) | user/creator (pemilik koleksi) | Tambah media ke koleksi sendiri (`media_id`) |
+| DELETE | `/api/users/{user}/collection/{media}` | Ya (Bearer) | user/creator (pemilik koleksi) | Hapus media dari koleksi sendiri |
+| GET | `/api/creator/studio/media` | Ya (Bearer) | creator | Daftar media (Creator Studio) |
+| POST | `/api/creator/studio/media` | Ya (Bearer) | creator | Tambah media baru + upload gambar (`multipart/form-data`) |
+| GET | `/api/creator/studio/media/{media}` | Ya (Bearer) | creator | Detail media (Creator Studio) |
+| PUT/PATCH | `/api/creator/studio/media/{media}` | Ya (Bearer) | creator | Update media (dukung upload gambar; bisa pakai POST + `_method=PATCH`) |
+| DELETE | `/api/creator/studio/media/{media}` | Ya (Bearer) | creator | Hapus media |
+
+### Contoh Request/Respons
+
+**Register**
+```json
+POST /api/register
+{
+  "name": "Budi",
+  "email": "budi@example.com",
+  "password": "password123",
+  "password_confirmation": "password123"
+}
+```
+
+**Login (sukses)**
+```json
+{
+  "access_token": "<jwt>",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "user": { "id": 1, "name": "Budi", "email": "budi@example.com", "role": "user" }
+}
+```
+
+**Error validasi (422)**
+```json
+{
+  "message": "Judul media wajib diisi",
+  "errors": {
+    "title": ["Judul media wajib diisi"]
+  }
+}
+```
+
+### Upload File (Creator Studio)
+- Gunakan `multipart/form-data`.
+- Field file: `image` (opsional, `jpg/jpeg/png/webp`, maks 2MB).
+- Field data: `title`, `type` (`film|series|music|game`), `genre`, `release_year` (opsional), `description` (opsional).
+- **Jangan set `Content-Type` manual** saat memakai `FormData` di frontend.
+- Untuk update dengan file, kirim sebagai `POST` dan tambahkan field `_method=PATCH` (method spoofing Laravel).
+
+Contoh respons media berisi URL file publik:
+```json
+{
+  "data": {
+    "id": 1,
+    "title": "Inception",
+    "image_url": "http://127.0.0.1:8000/storage/media/xxx.jpg"
+  }
+}
+```
+
+## CORS (untuk Frontend Terpisah)
+Jika frontend berjalan di origin berbeda, set `CORS_ALLOWED_ORIGINS` di `.env`:
+
+```env
+CORS_ALLOWED_ORIGINS=http://127.0.0.1:5500,http://localhost:5173,https://nama-frontend.vercel.app
+```
+
+Lalu jalankan:
+```bash
+php artisan config:clear
+```
+
+## Pengujian
+- Postman collection: `postman/FlipPlay-API-Modul6.postman_collection.json` (termasuk auth, role, creator studio, upload).
+- Jalankan test otomatis:
 
 ```bash
-git init
-git add .
-git commit -m "FlipPlay API Modul 4"
-git branch -M main
-git remote add origin https://github.com/<username>/<nama-repo>.git
-git push -u origin main
-```
-`.env` otomatis di-ignore oleh Laravel (jangan di-push). Tidak perlu hosting;
-demo dijalankan lokal dengan `php artisan serve` dan diuji di Postman.
-
----
-
-## 3. Struktur Data
-
-**media**: `id, title (unique), type (film|series|music|game), genre, release_year, description, timestamps`
-**users** (Pengguna, bawaan Laravel): `id, name, email, password, ...`
-**media_user** (pivot): `id, media_id, user_id, timestamps` + `unique(media_id, user_id)`
-
-Relasi: `Media belongsToMany User` dan `User belongsToMany Media` (many-to-many).
-
-## 4. Daftar Endpoint
-
-| Method | Endpoint | Fungsi | Status |
-|---|---|---|---|
-| GET | `/api/media` | Daftar media (paginate 10). Filter: `?search=`, `?type=`, `?genre=` | 200 |
-| GET | `/api/media/{id}` | Detail media + pengguna yang mengoleksi | 200 / 404 |
-| POST | `/api/media` | Tambah media | 201 / 422 |
-| PATCH | `/api/media/{id}` | Ubah sebagian data | 200 / 404 / 422 |
-| DELETE | `/api/media/{id}` | Hapus media | 200 / 404 |
-| GET | `/api/users` | Daftar pengguna | 200 |
-| GET | `/api/users/{id}` | Detail pengguna + koleksinya | 200 / 404 |
-| GET | `/api/users/{id}/collection` | Koleksi pengguna | 200 |
-| POST | `/api/users/{id}/collection` | Tambah media ke koleksi (`{"media_id": 1}`) | 201 / 409 / 422 |
-| DELETE | `/api/users/{id}/collection/{media_id}` | Hapus media dari koleksi | 200 / 404 |
-
-Contoh body POST `/api/media`:
-```json
-{ "title": "Inception", "type": "film", "genre": "Sci-Fi", "release_year": 2010 }
-```
-Contoh error 422:
-```json
-{ "message": "Judul media wajib diisi",
-  "errors": { "title": ["Judul media wajib diisi"] } }
+php artisan test --compact
 ```
 
-## 5. Pemetaan ke Rubrik Penilaian (Demo 80%)
+## Deploy (Ringkas)
+### Backend (Railway)
+- Set env production: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, `APP_KEY` (baru), `JWT_SECRET` (baru), DB_*, `CORS_ALLOWED_ORIGINS` (domain frontend).
+- Jalankan setelah deploy: `php artisan migrate --force` dan `php artisan storage:link`.
+- Untuk upload persisten, pasang Volume ke `/app/storage/app/public` lalu jalankan ulang `php artisan storage:link`.
+- Set logging ke stderr: `LOG_CHANNEL=stderr`, `LOG_STDERR_FORMATTER=\Monolog\Formatter\JsonFormatter`.
 
-| Aspek rubrik | Poin | Lokasi di kode |
-|---|---|---|
-| CRUD lengkap + status code tepat | 20 | `MediaController.php`, `routes/api.php` (`apiResource`). 201 di `store`, 404 otomatis via Route Model Binding |
-| Eloquent Relationship (migration, relasi, eager loading) | 20 | Migration `media` & `media_user`; `belongsToMany` di `Media.php` & `User.php`; `load('users')`, `withCount()` di controller |
-| Form Request Validation & 422 | 15 | `StoreMediaRequest.php` (required POST / sometimes PATCH, unique judul, `Rule::in`), `AddToCollectionRequest.php` |
-| API Resource + `whenLoaded` | 10 | `MediaResource.php`, `UserResource.php` (`whenLoaded`, `whenCounted`, `whenPivotLoaded`) |
-| Custom action (attach/detach) | 10 | `UserController::addToCollection()` (attach + 409 duplikat), `removeFromCollection()` (detach) |
-| Pengujian happy & failure path | 5 | `postman/FlipPlay-API.postman_collection.json` (4 folder, 23 request) |
+### Frontend (Vercel / static hosting)
+- Deploy folder/static frontend (atau `public/demo` sebagai static site).
+- Ubah `public/demo/config.js` -> `API_BASE_URL` ke URL backend production.
+- Pastikan CORS backend mengizinkan domain frontend production.
 
-Ketentuan lain: repo GitHub, minimal 2 entitas relasi Eloquent, semua endpoint
-terlihat di `php artisan route:list`. Semuanya sudah terpenuhi.
-
-## 6. Hal yang Perlu Dipahami (untuk sesi tanya jawab, 10%)
-
-1. **Kenapa `->parameters(['media' => 'media'])` di route?**
-   Laravel meng-singularkan "media" menjadi "medium", sehingga parameter route jadi
-   `{medium}` dan tidak cocok dengan `Media $media` di controller (hasilnya 404/error binding).
-2. **Kenapa `protected $table = 'media'`?** Agar nama tabel eksplisit dan tidak bergantung pada tebakan Laravel.
-3. **Kenapa pivot bernama `media_user`?** Konvensi: singular, urut alfabet.
-4. **409 vs 422?** 422 = format input salah (validasi). 409 = input valid tapi bertentangan
-   dengan data yang ada (media sudah ada di koleksi).
-5. **Dua lapisan anti-duplikat:** cek `exists()` di controller (memberi respons 409 yang rapi)
-   dan `unique(['media_id','user_id'])` di database (pengaman terakhir).
-6. **`sometimes` vs `required`:** PATCH hanya mengirim field yang diubah, jadi tidak boleh `required`.
-7. **`ignore($this->route('media'))`:** saat PATCH, judul milik media itu sendiri tidak dianggap duplikat.
-8. **`whenLoaded`:** relasi hanya ditampilkan di JSON jika sudah di-eager-load, sehingga tidak ada query tambahan (N+1).
-9. **`cascadeOnDelete`:** menghapus media/pengguna otomatis menghapus barisnya di pivot.
-10. **Kenapa tidak pakai `DB::transaction` + `lockForUpdate`?** Itu untuk pola "baca kondisi, validasi, ubah"
-    pada data yang sama (seperti peminjaman buku). Di sini duplikat sudah dijaga oleh unique index.
-
-## 7. Troubleshooting
-
-| Masalah | Solusi |
-|---|---|
-| `route:list` tidak menampilkan `/api/...` | Jalankan `php artisan install:api` |
-| Error koneksi DB / `.env` tidak terbaca | Cek MySQL aktif, database sudah dibuat, lalu `php artisan config:clear` |
-| 422/404 muncul sebagai halaman HTML / redirect | Tambahkan header `Accept: application/json`, dan lakukan langkah 5 |
-| Data dobel atau berantakan | `php artisan migrate:fresh --seed` |
-| "Nothing to migrate" setelah edit migration | Gunakan `migrate:fresh` (data boleh hilang) |
-| Request Postman "Update/Destroy" 404 | Request itu memakai ID 16 (hasil Store). Jalankan Store dulu atau ganti ID |
-| Request "Hapus media tidak ada di koleksi" malah sukses | Ganti ID media yang memang tidak ada di koleksi user tersebut (lihat `GET /users/1/collection`) |
-
-## 8. Urutan Demo yang Disarankan
-
-1. `php artisan route:list` (tunjukkan semua endpoint).
-2. CRUD Media: store (201), index + search, show, update, destroy.
-3. Failure: judul kosong (422), judul duplikat (422), ID tidak ada (404).
-4. Tambah media ke koleksi (201), lihat `GET /users/1` (muncul di koleksi).
-5. Tambah media yang sama lagi (409), lalu hapus dari koleksi (200).
+## Catatan Modul
+- Demo Modul 4: CRUD + Eloquent + Resource + validation.
+- Demo Modul 5: JWT, role, middleware, Creator Studio, upload, CORS.
+- Demo Modul 6: integrasi frontend, dokumentasi, dan kesiapan deploy (lihat `docs/c6-demo.md`).

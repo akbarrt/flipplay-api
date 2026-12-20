@@ -1,0 +1,6 @@
+{
+  "film": ["Action", "Adventure", "Animation", "Comedy", "Drama", "Horror", "Romance", "Sci-Fi", "Thriller"],
+  "series": ["Action", "Comedy", "Crime", "Documentary", "Drama", "Fantasy", "Mystery", "Sci-Fi"],
+  "music": ["Pop", "Rock", "Jazz", "Hip-Hop", "R&B", "Electronic", "Classical", "Indie"],
+  "game": ["Action", "Adventure", "RPG", "FPS", "Strategy", "Simulation", "Sports", "Puzzle"]
+}
